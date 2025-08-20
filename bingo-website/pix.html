@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PIX Payment</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title">PIX – QR</div>
+      <a href="index.html" class="admin-btn">Back</a>
+    </div>
+
+    <div class="grid-wrap" style="text-align:center">
+      <img src="images/pix_qr_placeholder.png" alt="QR" style="max-width:320px;border-radius:16px;border:1px solid #1f2937;background:#fff;padding:12px">
+      <p style="margin-top:12px">Scan this QR to pay with <strong>PIX</strong>.</p>
+      <p id="timer" class="helper">Reservation time left: --:--</p>
+      <p class="helper">After payment, your numbers will be marked as taken by admin and you’ll get an email confirmation.</p>
+    </div>
+  </div>
+
+  <script src="firebase.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('order');
+    let deadline = null;
+
+    async function load(){
+      if (!orderId) return;
+      const doc = await db.collection('orders').doc(orderId).get();
+      if (!doc.exists) return;
+      const o = doc.data();
+      deadline = o.reservedUntil?.toDate();
+      tick();
+      setInterval(tick, 1000);
+    }
+    function tick(){
+      if (!deadline) return;
+      const now = new Date();
+      let ms = deadline - now;
+      if (ms < 0) ms = 0;
+      const m = String(Math.floor(ms/60000)).padStart(2,'0');
+      const s = String(Math.floor((ms%60000)/1000)).padStart(2,'0');
+      document.getElementById('timer').textContent = `Reservation time left: ${m}:${s}`;
+    }
+    load();
+  </script>
+</body>
+</html>
